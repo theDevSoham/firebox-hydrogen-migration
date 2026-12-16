@@ -71,7 +71,7 @@ export type DishRules = {
   leadDays: number | null;
 };
 
-/** A date from the calendar (a pickup_date entry), for the dishes linked to it. */
+/** A day from the calendar (a pickup_date entry has one or more), for the dishes linked to it. */
 export type CalendarDate = {
   date: string;
   /** When ordering starts. Null: already open. */
@@ -243,6 +243,29 @@ function instant(field: Field): number | null {
   return Number.isNaN(at) ? null : at;
 }
 
+/** Slots can run from the pickup date to this many days after it. */
+const SLOT_RANGE_DAYS = 4;
+
+/**
+ * A calendar entry's days, each with its times in order. Slots outside the range, or already past,
+ * are left out. An entry with no slots set is its pickup date, at the kitchen's usual times.
+ */
+function slotDays(date: string, times: string[], now: number) {
+  if (!times.length) return new Map<string, string[]>([[date, []]]);
+  const last = addDays(date, SLOT_RANGE_DAYS);
+  const days = new Map<string, string[]>();
+  const moments = times
+    .map((value) => instant({value}))
+    .filter((at): at is number => at !== null && at > now)
+    .sort((a, b) => a - b);
+  for (const at of new Set(moments)) {
+    const {day, time} = indiaNow(new Date(at));
+    if (day < date || day > last) continue;
+    days.set(day, [...(days.get(day) ?? []), clock(time)]);
+  }
+  return days;
+}
+
 /**
  * Everything the owner set, as of now. A calendar entry with no usable date or closing time offers
  * nothing, but its dishes still count as specials, so a mistake never opens them all week.
@@ -254,7 +277,7 @@ export function toPickup(
     orders_open?: Field;
     orders_close?: Field;
     dishes?: Field;
-    slots?: Field;
+    slot_times?: Field;
   }[],
   now: number,
 ): Pickup {
@@ -263,14 +286,17 @@ export function toPickup(
   for (const entry of dates) {
     const date = entry.date?.value ?? '';
     const closesAt = instant(entry.orders_close);
-    if (!DATE.test(date) || date < today || closesAt === null) continue;
-    calendar.push({
-      date,
-      opensAt: instant(entry.orders_open),
-      closesAt,
-      dishes: list(entry.dishes),
-      slots: [...new Set(list(entry.slots))],
-    });
+    if (!DATE.test(date) || closesAt === null) continue;
+    for (const [day, slots] of slotDays(date, list(entry.slot_times), now)) {
+      if (day < today) continue;
+      calendar.push({
+        date: day,
+        opensAt: instant(entry.orders_open),
+        closesAt,
+        dishes: list(entry.dishes),
+        slots,
+      });
+    }
   }
   return {
     settings: toPickupSettings(entry),
@@ -342,9 +368,18 @@ function calendarFor({settings, calendar, now}: Pickup, dish: DishRules) {
       closed.add(entry.date);
     } else if (entry.opensAt !== null && now < entry.opensAt) {
       opensAt = Math.min(opensAt ?? Infinity, entry.opensAt);
-    } else if (entry.closesAt > (open.get(entry.date)?.closesAt ?? 0)) {
+    } else {
+      // Two entries can share a day: offer both their slots, and close with the first to close.
+      const other = open.get(entry.date);
       const slots = entry.slots.length ? entry.slots : settings.slots;
-      open.set(entry.date, pickupDay(entry.date, entry.closesAt, slots));
+      open.set(
+        entry.date,
+        pickupDay(
+          entry.date,
+          Math.min(entry.closesAt, other?.closesAt ?? Infinity),
+          [...new Set([...(other?.slots ?? []), ...slots])],
+        ),
+      );
     }
   }
   return {

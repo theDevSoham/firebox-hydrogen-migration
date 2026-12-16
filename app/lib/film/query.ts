@@ -295,7 +295,7 @@ export const PICKUP_QUERY = `#graphql
         orders_open: field(key: "orders_open") { value }
         orders_close: field(key: "orders_close") { value }
         dishes: field(key: "dishes") { value }
-        slots: field(key: "slots") { value }
+        slot_times: field(key: "slot_times") { value }
       }
     }
   }

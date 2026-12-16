@@ -1039,7 +1039,9 @@ export type PickupQuery = {
       dishes?: StorefrontAPI.Maybe<
         Pick<StorefrontAPI.MetaobjectField, 'value'>
       >;
-      slots?: StorefrontAPI.Maybe<Pick<StorefrontAPI.MetaobjectField, 'value'>>;
+      slot_times?: StorefrontAPI.Maybe<
+        Pick<StorefrontAPI.MetaobjectField, 'value'>
+      >;
     }>;
   };
 };
@@ -2298,7 +2300,7 @@ interface GeneratedQueryTypes {
     return: SiteSettingsQuery;
     variables: SiteSettingsQueryVariables;
   };
-  '#graphql\n  query Pickup($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    pickup: metaobject(handle: {type: "pickup_settings", handle: "pickup"}) {\n      lead_days: field(key: "lead_days") { value }\n      cutoff_time: field(key: "cutoff_time") { value }\n      open_days: field(key: "open_days") { value }\n      blocked_dates: field(key: "blocked_dates") { value }\n      slots: field(key: "slots") { value }\n      booking_days: field(key: "booking_days") { value }\n    }\n    dates: metaobjects(type: "pickup_date", first: 250, reverse: true) {\n      nodes {\n        date: field(key: "date") { value }\n        orders_open: field(key: "orders_open") { value }\n        orders_close: field(key: "orders_close") { value }\n        dishes: field(key: "dishes") { value }\n        slots: field(key: "slots") { value }\n      }\n    }\n  }\n': {
+  '#graphql\n  query Pickup($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    pickup: metaobject(handle: {type: "pickup_settings", handle: "pickup"}) {\n      lead_days: field(key: "lead_days") { value }\n      cutoff_time: field(key: "cutoff_time") { value }\n      open_days: field(key: "open_days") { value }\n      blocked_dates: field(key: "blocked_dates") { value }\n      slots: field(key: "slots") { value }\n      booking_days: field(key: "booking_days") { value }\n    }\n    dates: metaobjects(type: "pickup_date", first: 250, reverse: true) {\n      nodes {\n        date: field(key: "date") { value }\n        orders_open: field(key: "orders_open") { value }\n        orders_close: field(key: "orders_close") { value }\n        dishes: field(key: "dishes") { value }\n        slot_times: field(key: "slot_times") { value }\n      }\n    }\n  }\n': {
     return: PickupQuery;
     variables: PickupQueryVariables;
   };

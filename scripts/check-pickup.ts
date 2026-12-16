@@ -114,7 +114,8 @@ void test('specials follow the calendar', () => {
       orders_open: {value: '2026-12-14T04:30:00Z'},
       orders_close: {value: '2026-12-18T15:30:00Z'},
       dishes: {value: '["ribs","brisket"]'},
-      slots: {value: '["7 pm – 9 pm"]'},
+      // 7 pm and, given first, 8:30 pm in India.
+      slot_times: {value: '["2026-12-22T15:00:00Z","2026-12-22T13:30:00Z"]'},
     },
     {
       date: {value: '2027-01-12'},
@@ -175,7 +176,7 @@ void test('specials follow the calendar', () => {
     mixed.map((d) => d.date),
     ['2026-12-22', '2027-01-12'],
   );
-  assert.deepEqual(mixed[0].slots, ['7 pm – 9 pm']);
+  assert.deepEqual(mixed[0].slots, ['7 pm', '8:30 pm']);
   assert.equal(mixed[0].orderBy, 'Fri 18 Dec, 9 pm');
   const slow = windowFor(open, [ribs, dish('slow', null, '6')]).days;
   assert.deepEqual(
@@ -186,12 +187,70 @@ void test('specials follow the calendar', () => {
   const window = windowFor(open, [ribs]);
   const check = (date: string, slot: string) =>
     checkPickup({date, slot}, window);
-  assert.equal(check('2026-12-22', '7 pm – 9 pm'), 'ok');
+  assert.equal(check('2026-12-22', '7 pm'), 'ok');
   assert.equal(check('2026-12-22', '12 pm – 3 pm'), 'closed');
   assert.equal(check('2027-01-12', '12 pm – 3 pm'), 'ok');
   // Dishes not on the calendar keep the weekly rules.
   assert.equal(dates(open, 'weekly')[0], '2026-12-22');
   assert.equal(windowFor(open, [dish('weekly')]).days.length > 5, true);
+});
+
+void test('slots run up to 4 days after the pickup date', () => {
+  const at = (day: string, time?: string) =>
+    toPickup(
+      null,
+      [
+        {
+          date: {value: '2026-12-22'},
+          orders_close: {value: '2026-12-25T18:30:00Z'},
+          dishes: {value: '["ribs"]'},
+          slot_times: {
+            value: JSON.stringify([
+              '2026-12-21T06:30:00Z', // Mon 21, noon: the day before
+              '2026-12-21T18:30:00Z', // Tue 22, midnight in India
+              '2026-12-23T11:30:00Z', // Wed 23, 5 pm
+              '2026-12-26T11:30:00Z', // Sat 26, 5 pm: the last day
+              '2026-12-26T18:30:00Z', // Sun 27, midnight: too late
+            ]),
+          },
+        },
+        {
+          date: {value: '2026-12-23'},
+          orders_close: {value: '2026-12-19T15:30:00Z'},
+          dishes: {value: '["ribs"]'},
+          slot_times: {value: '["2026-12-23T12:30:00Z"]'},
+        },
+        {
+          date: {value: '2026-12-22'},
+          orders_close: {value: '2026-12-19T15:30:00Z'},
+          dishes: {value: '["wrong"]'},
+          slot_times: {value: '["2027-01-22T12:30:00Z"]'},
+        },
+      ],
+      india(day, time).getTime(),
+    );
+  const days = (pickup: ReturnType<typeof at>, id = 'ribs') =>
+    windowFor(pickup, [dish(id)]).days.map((d) => [d.label, ...d.slots]);
+
+  // Two entries share the 23rd, until one of them closes.
+  const both = at('2026-12-18');
+  assert.deepEqual(days(both), [
+    ['Tue 22 Dec', '12 am'],
+    ['Wed 23 Dec', '5 pm', '6 pm'],
+    ['Sat 26 Dec', '5 pm'],
+  ]);
+  assert.equal(
+    windowFor(both, [dish('ribs')]).days[1].orderBy,
+    'Sat 19 Dec, 9 pm',
+  );
+  // Past slots go, and later ones stay after the pickup date itself.
+  assert.deepEqual(days(at('2026-12-23', '16:59')), [
+    ['Wed 23 Dec', '5 pm'],
+    ['Sat 26 Dec', '5 pm'],
+  ]);
+  assert.deepEqual(days(at('2026-12-23', '17:00')), [['Sat 26 Dec', '5 pm']]);
+  // Slots all out of range offer nothing, not the usual times.
+  assert.deepEqual(days(both, 'wrong'), []);
 });
 
 void test('a cart’s pickup is re-checked against now', () => {

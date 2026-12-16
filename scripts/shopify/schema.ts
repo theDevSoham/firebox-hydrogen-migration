@@ -590,7 +590,8 @@ export const METAOBJECT_DEFINITIONS: MetaobjectDef[] = [
         name: 'Pickup date',
         type: 'date',
         required: true,
-        description: 'The day customers collect.',
+        description:
+          'The first day customers can collect. Pickup slots can run up to 4 days after it.',
       },
       {
         key: 'orders_open',
@@ -613,12 +614,11 @@ export const METAOBJECT_DEFINITIONS: MetaobjectDef[] = [
         description: 'The dishes customers can order for this date.',
       },
       {
-        key: 'slots',
+        key: 'slot_times',
         name: 'Pickup slots',
-        type: 'list.single_line_text_field',
+        type: 'list.date_time',
         description:
-          'Optional, e.g. "12 pm – 3 pm". Empty: the slots in Pickup & order window.',
-        validations: [max(30)],
+          'Each day and time customers can collect, from the pickup date to 4 days after it. Slots outside that never show. Empty: the pickup date, at the times in Pickup & order window.',
       },
     ],
   },
