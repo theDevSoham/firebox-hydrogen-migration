@@ -14,6 +14,7 @@ import {
   MENU_SEED,
   type ProductSeed,
 } from '../../app/lib/film/seed';
+import {PICKUP_DEFAULTS} from '../../app/lib/pickup';
 
 // ---------- images ----------
 
@@ -322,6 +323,16 @@ export function entries(refs: Refs): Entry[] {
         og_image: refs.image('site_settings.og_image'),
         seo_title: o.site_settings.seo_title,
         seo_description: o.site_settings.seo_description,
+      }),
+    },
+    {
+      type: 'pickup_settings',
+      handle: 'pickup',
+      fields: fields({
+        lead_days: String(PICKUP_DEFAULTS.leadDays),
+        open_days: json(PICKUP_DEFAULTS.openDays),
+        slots: json(PICKUP_DEFAULTS.slots),
+        booking_days: String(PICKUP_DEFAULTS.bookingDays),
       }),
     },
   ];

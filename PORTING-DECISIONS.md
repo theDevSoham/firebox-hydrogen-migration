@@ -289,6 +289,23 @@ The film must hold together on a slow phone and a slow connection.
 - **Lite devices** (`html[data-lite]`: Save-Data on, 4 GB of memory or less, or four cores or fewer) skip the canvas smoke and steam, the intro's blended flame, the cards' parallax and the smoothed wheel. Everything else plays.
 - **Development:** `/?hold=4000` keeps the film "loading" for that long, to see the curtain wait.
 
+### D.9 The order window (2026-12-16)
+
+Everything is smoked to order and collected, so every order has a pickup day and slot, and each day closes ahead of time.
+
+- **The rule:** pickup is at least **4 calendar days** after the order, in India time. Friday is the last day to order for Tuesday; on Saturday the next Tuesday is ten days off. Closed days count towards the four. `app/lib/pickup.ts` does the date maths (`npm test`).
+- **The owner sets it in Shopify:** the **Pickup & order window** entry (`pickup_settings`, handle `pickup`) holds the days needed, closing time (empty: midnight), pickup days, closed dates, slots, and how far ahead customers can book (14 days). An empty field falls back to the repo's default (D.2.5). **The pickup days (Monday to Saturday) and the three slots are placeholders until the client confirms them.**
+- **Each dish can have its own rules,** on the product in Shopify: **Pickup days** (`firebox.pickup_days`, empty: every pickup day) and **Days needed** (`firebox.pickup_lead_days`, empty: the kitchen's). Days the kitchen is closed stay closed. Dishes ordered together get the days they share and the longest wait; with no shared day, the cart says which dishes to order separately.
+- **Specials follow a calendar:** a **Pickup date** entry (`pickup_date`) has a date, when orders open (optional) and close, its dishes, and its own slots (optional). A dish on any entry can only be ordered for its calendar dates; the weekly rules and the 4 days never apply to it. Each date drops off by itself when its orders close. The kitchen's Closed dates still win. **Keep past entries:** deleting a dish's last one puts it back on the weekly days. The site reads the newest 250.
+- **The date is on the dish card** (`PickupTag`): the first day it can be collected if ordered now, and its weekdays if it isn't made every day. A special shows when to order by, or when its orders open. Not in a line under the menu heading, where regulars skip it (the client's call).
+- **Customers sign in before checkout** (Shopify's login, on `/cart/checkout`). Signing in doesn't work on `localhost`, and Shopify's tunnel for it failed here (Cloudflare error 1016), so test it on the deployed site.
+- **The cart after checkout:** checkout's bag icon always opens the deployed site, so a cart started on `localhost` looks empty there. The cart cookie now lasts 30 days.
+- **One pickup per order**, chosen in the cart and saved as cart attributes, which Shopify copies onto the order: `Pickup date` (2026-12-22), `Pickup day` (Tuesday 22 December), `Pickup slot`.
+- **Checked twice on our server:** when it's saved (`/cart`), and again at `/cart/checkout`, the only link to Shopify's checkout. `/cart/<variant>:<quantity>` links now open the cart instead of skipping to checkout.
+- **Known gap:** without Shopify Plus, our own code can't run inside checkout, so someone already there can still pay after closing time. Still to build: flagging those orders for staff.
+- **In the admin, still to do:** local pickup on for the kitchen, shipping rates off (D.4.3).
+- Not built yet: limits per slot.
+
 ## E. Build order
 
 1. Port the film into Hydrogen with static data shaped exactly like section B (no store needed).

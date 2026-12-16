@@ -2,6 +2,7 @@
   "extends": "../tsconfig.json",
   "include": [
     "./**/*.ts",
+    "../app/lib/pickup.ts",
     "../app/lib/film/originals.ts",
     "../app/lib/film/seed.ts"
   ],

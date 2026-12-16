@@ -8,6 +8,7 @@ import {SiteNav} from '~/components/film/site/SiteNav';
 import {Cta} from '~/components/film/ui/Cta';
 import {JOIN_LIST_MESSAGE, waLink} from '~/lib/film/format';
 import type {MenuChapter, Settings} from '~/lib/film/model';
+import {useFreshData} from '~/lib/useFreshData';
 import {MenuMotion} from './MenuMotion';
 
 // /menu: the film's menu (S4) without the film, for people who already know what they want.
@@ -25,6 +26,7 @@ export function MenuPage({
   chapters: MenuChapter[];
   settings: Settings;
 }) {
+  useFreshData();
   const nextDropHref =
     settings.broadcastLink ||
     waLink(settings.whatsappNumber, JOIN_LIST_MESSAGE);

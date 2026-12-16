@@ -31,7 +31,9 @@ export default {
       const response = await handleRequest(request);
 
       if (hydrogenContext.session.isPending) {
-        response.headers.set(
+        // Added, not set: the same response can carry the cart's cookie, and losing it empties
+        // the cart.
+        response.headers.append(
           'Set-Cookie',
           await hydrogenContext.session.commit(),
         );

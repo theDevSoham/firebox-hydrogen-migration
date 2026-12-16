@@ -7,6 +7,8 @@
 // Shopify admin and it doesn't depend on the setup app staying installed. Every definition is
 // readable by the storefront.
 
+import {WEEKDAY_CHOICES} from '../../app/lib/pickup';
+
 export type Validation = {name: string; value: string};
 
 export type FieldDef = {
@@ -121,6 +123,26 @@ export const METAFIELD_DEFINITIONS: MetafieldDef[] = [
       300,
       'Pre-filled when someone taps Order. Can use {name}, {price}.',
     ),
+  },
+  {
+    namespace: 'firebox',
+    ownerType: 'PRODUCT',
+    key: 'pickup_days',
+    name: 'Pickup days',
+    type: 'list.single_line_text_field',
+    description:
+      'The weekdays this dish can be collected on, e.g. only Tuesday, every week. Empty: every pickup day. For single dates, use Pickup date entries instead. Days the kitchen is closed (Pickup & order window) stay closed.',
+    validations: [choices(...WEEKDAY_CHOICES)],
+  },
+  {
+    namespace: 'firebox',
+    ownerType: 'PRODUCT',
+    key: 'pickup_lead_days',
+    name: 'Days needed',
+    type: 'number_integer',
+    description:
+      'Days from the order to the earliest pickup, for this dish only. Empty: the number in Pickup & order window.',
+    validations: [min(1), max(30)],
   },
 ];
 
@@ -487,6 +509,117 @@ export const METAOBJECT_DEFINITIONS: MetaobjectDef[] = [
       ),
       text('seo_title', 'Search title', 80),
       lines('seo_description', 'Search description', 200),
+    ],
+  },
+  {
+    type: 'pickup_settings',
+    name: 'Pickup & order window',
+    description:
+      'One entry (handle "pickup"): when orders close, and the days and times customers can collect. ' +
+      'Changes apply to new orders only.',
+    fields: [
+      {
+        key: 'lead_days',
+        name: 'Days needed',
+        type: 'number_integer',
+        description:
+          'Calendar days from the order to the earliest pickup. With 4, Friday is the last day to order for Tuesday. Empty: 4.',
+        validations: [min(1), max(30)],
+      },
+      {
+        key: 'cutoff_time',
+        name: 'Orders close at',
+        type: 'single_line_text_field',
+        description:
+          'India time, 24-hour, e.g. 18:00, on the last day to order. Empty: midnight at the end of that day.',
+        validations: [
+          {name: 'regex', value: '^([01][0-9]|2[0-3]):[0-5][0-9]$'},
+        ],
+      },
+      {
+        key: 'open_days',
+        name: 'Pickup days',
+        type: 'list.single_line_text_field',
+        description: 'The weekdays customers can collect on.',
+        validations: [choices(...WEEKDAY_CHOICES)],
+      },
+      {
+        key: 'blocked_dates',
+        name: 'Closed dates',
+        type: 'list.date',
+        description: 'Single dates with no pickup: holidays, days off.',
+      },
+      {
+        key: 'slots',
+        name: 'Pickup slots',
+        type: 'list.single_line_text_field',
+        description:
+          'The times to choose from, as customers see them, e.g. "12 pm – 3 pm". The same every day.',
+        validations: [max(30)],
+      },
+      {
+        key: 'booking_days',
+        name: 'Book ahead',
+        type: 'number_integer',
+        description:
+          'How many days ahead customers can book. Keep it at 11 or more, so every weekday always has an open date. Empty: 14.',
+        validations: [min(1), max(90)],
+      },
+    ],
+  },
+  {
+    type: 'pickup_date',
+    name: 'Pickup date',
+    description:
+      'One calendar date for specials: which dishes, and when their orders open and close. ' +
+      'A dish on any Pickup date can only be ordered for its dates here, never the weekly days. ' +
+      'Keep past entries: deleting a dish’s last one puts it back on the weekly days.',
+    displayNameKey: 'name',
+    fields: [
+      {
+        ...text(
+          'name',
+          'Name',
+          60,
+          'Only staff see it, e.g. "Christmas ribs".',
+        ),
+        required: true,
+      },
+      {
+        key: 'date',
+        name: 'Pickup date',
+        type: 'date',
+        required: true,
+        description: 'The day customers collect.',
+      },
+      {
+        key: 'orders_open',
+        name: 'Orders open',
+        type: 'date_time',
+        description: 'Optional. Empty: open straight away.',
+      },
+      {
+        key: 'orders_close',
+        name: 'Orders close',
+        type: 'date_time',
+        required: true,
+        description: 'After this, the date disappears from the site by itself.',
+      },
+      {
+        key: 'dishes',
+        name: 'Dishes',
+        type: 'list.product_reference',
+        required: true,
+        description: 'The dishes customers can order for this date.',
+      },
+      {
+        key: 'slots',
+        name: 'Pickup slots',
+        type: 'list.single_line_text_field',
+        description:
+          'Optional, e.g. "12 pm – 3 pm". Empty: the slots in Pickup & order window.',
+        validations: [max(30)],
+      },
     ],
   },
 ];

@@ -6,6 +6,7 @@ import type {
   SiteSettingsQuery,
 } from 'storefrontapi.generated';
 import {DEFAULT_ORDER_MESSAGE, waLink} from './format';
+import {toDishRules, type DishRules} from '../pickup';
 import {ORIGINALS, type ArtOriginal} from './originals';
 
 // toFilm(): the FILM_QUERY result → the props the scenes take (PORTING-DECISIONS.md · C).
@@ -38,6 +39,8 @@ export type MenuItem = {
   isNew: boolean;
   image: FilmImage | null;
   whatsappMessage: string;
+  /** Its own pickup days and days needed (D.9). */
+  pickup: DishRules;
 };
 
 export type MenuChapter = {
@@ -223,6 +226,7 @@ function toMenu(field: MenuSections): MenuChapter[] {
           whatsappMessage:
             p.whatsappMessage?.value ||
             `Hi Firebox! I'd like to pre-order ${p.title} × 1.`,
+          pickup: toDishRules(p),
         })),
       };
     })
