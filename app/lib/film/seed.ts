@@ -16,6 +16,10 @@ export type ProductSeed = {
   home?: boolean;
   soldOut?: boolean;
   isNew?: boolean;
+  /** `firebox.pickup_days`: the weekdays it's made on. Left out: every pickup day (D.9). */
+  pickupDays?: string[];
+  /** `firebox.pickup_lead_days`. Left out: the kitchen's days needed. */
+  pickupLeadDays?: number;
   image: ArtOriginal | null;
   whatsappMessage: string;
 };
@@ -142,6 +146,41 @@ export const MENU_SEED: SectionSeed[] = [
         image: null,
         whatsappMessage: "Hi Firebox! I'd like to pre-order Buff Sliders × 1.",
       },
+      // Samples, not from the client: names, descriptions, prices and pickup rules to confirm.
+      {
+        handle: 'smoked-buff-brisket',
+        title: 'Smoked buff brisket',
+        description:
+          'Buff brisket, smoked low & slow over wood, sliced to order.',
+        price: 749,
+        unit: '300 g',
+        pickupLeadDays: 6,
+        image: null,
+        whatsappMessage:
+          "Hi Firebox! I'd like to pre-order Smoked buff brisket × 1.",
+      },
+      {
+        handle: 'buff-burnt-ends',
+        title: 'Buff burnt ends',
+        description: 'Smoked buff cubes, glazed in house BBQ sauce.',
+        price: 699,
+        unit: '10 pcs',
+        pickupDays: ['Tuesday', 'Friday'],
+        image: null,
+        whatsappMessage:
+          "Hi Firebox! I'd like to pre-order Buff burnt ends × 1.",
+      },
+      {
+        handle: 'smoked-buff-cheeseburger',
+        title: 'Smoked buff cheeseburger',
+        description:
+          'Smoked buff patty, melted cheese, pickled onions, house BBQ sauce.',
+        price: 449,
+        unit: '1 pc',
+        image: null,
+        whatsappMessage:
+          "Hi Firebox! I'd like to pre-order Smoked buff cheeseburger × 1.",
+      },
     ],
   },
   {
@@ -158,6 +197,40 @@ export const MENU_SEED: SectionSeed[] = [
         image: null,
         whatsappMessage:
           "Hi Firebox! I'd like to pre-order Chicken Sliders × 1.",
+      },
+      // Samples, not from the client: names, descriptions, prices and pickup rules to confirm.
+      {
+        handle: 'smoked-half-chicken',
+        title: 'Smoked half chicken',
+        description:
+          'Half a chicken, smoked over wood, finished with house BBQ sauce.',
+        price: 499,
+        unit: 'Half',
+        image: null,
+        whatsappMessage:
+          "Hi Firebox! I'd like to pre-order Smoked half chicken × 1.",
+      },
+      {
+        handle: 'smoked-chicken-wings',
+        title: 'Smoked chicken wings',
+        description: 'Smoked, then crisped and tossed in BBQ sauce.',
+        price: 349,
+        unit: '6 pcs',
+        pickupDays: ['Friday', 'Saturday'],
+        image: null,
+        whatsappMessage:
+          "Hi Firebox! I'd like to pre-order Smoked chicken wings × 1.",
+      },
+      {
+        handle: 'pulled-chicken-sandwich',
+        title: 'Pulled chicken sandwich',
+        description:
+          'Smoked pulled chicken, toum, pickled onions, toasted bun.',
+        price: 379,
+        unit: '1 pc',
+        image: null,
+        whatsappMessage:
+          "Hi Firebox! I'd like to pre-order Pulled chicken sandwich × 1.",
       },
     ],
   },

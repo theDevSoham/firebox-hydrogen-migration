@@ -139,6 +139,18 @@ export function productInput(
         type: 'multi_line_text_field',
         value: p.whatsappMessage,
       },
+      {
+        namespace: 'firebox',
+        key: 'pickup_days',
+        type: 'list.single_line_text_field',
+        value: p.pickupDays?.length ? JSON.stringify(p.pickupDays) : '',
+      },
+      {
+        namespace: 'firebox',
+        key: 'pickup_lead_days',
+        type: 'number_integer',
+        value: String(p.pickupLeadDays ?? ''),
+      },
     ].filter((m) => m.value !== ''),
     ...(refs.imageId ? {files: [{id: refs.imageId}]} : {}),
   };
