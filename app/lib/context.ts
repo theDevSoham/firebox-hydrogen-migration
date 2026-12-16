@@ -1,4 +1,4 @@
-import {createHydrogenContext} from '@shopify/hydrogen';
+import {cartSetIdDefault, createHydrogenContext} from '@shopify/hydrogen';
 import {AppSession} from '~/lib/session';
 import {CART_QUERY_FRAGMENT} from '~/lib/fragments';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
@@ -57,6 +57,9 @@ export async function createHydrogenRouterContext(
       i18n: getLocaleFromRequest(request),
       cart: {
         queryFragment: CART_QUERY_FRAGMENT,
+        // Kept after the browser closes. Shopify drops an unused cart sooner, and starts a new one
+        // when a dish is added to a cart that's gone.
+        setId: cartSetIdDefault({maxage: 60 * 60 * 24 * 30, samesite: 'Lax'}),
       },
     },
     additionalContext,

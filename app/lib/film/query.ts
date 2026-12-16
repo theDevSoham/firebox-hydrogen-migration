@@ -42,6 +42,12 @@ const MENU_FRAGMENTS = `#graphql
     whatsappMessage: metafield(namespace: "firebox", key: "whatsapp_message") {
       value
     }
+    pickupDays: metafield(namespace: "firebox", key: "pickup_days") {
+      value
+    }
+    pickupLeadDays: metafield(namespace: "firebox", key: "pickup_lead_days") {
+      value
+    }
   }
 
   fragment FilmCollection on Collection {
@@ -271,7 +277,7 @@ export const SITE_SETTINGS_QUERY = `#graphql
   }
 ` as const;
 
-/** The order window's rules (app/lib/pickup.ts), for the cart, the checks and checkout. */
+/** The order window's rules and calendar dates, newest entries first (app/lib/pickup.ts), for the cart, the checks and checkout. */
 export const PICKUP_QUERY = `#graphql
   query Pickup($country: CountryCode, $language: LanguageCode)
   @inContext(country: $country, language: $language) {
@@ -282,6 +288,15 @@ export const PICKUP_QUERY = `#graphql
       blocked_dates: field(key: "blocked_dates") { value }
       slots: field(key: "slots") { value }
       booking_days: field(key: "booking_days") { value }
+    }
+    dates: metaobjects(type: "pickup_date", first: 250, reverse: true) {
+      nodes {
+        date: field(key: "date") { value }
+        orders_open: field(key: "orders_open") { value }
+        orders_close: field(key: "orders_close") { value }
+        dishes: field(key: "dishes") { value }
+        slots: field(key: "slots") { value }
+      }
     }
   }
 ` as const;

@@ -10,8 +10,9 @@ import type {CartQueryDataReturn} from '@shopify/hydrogen';
 import {CartForm} from '@shopify/hydrogen';
 import {CartContents} from '~/components/film/cart/CartContents';
 import {SiteNav} from '~/components/film/site/SiteNav';
-import {checkPickup, withPickup} from '~/lib/pickup';
-import {loadPickupWindow} from '~/lib/pickup.server';
+import {cartRules, checkPickup, windowFor, withPickup} from '~/lib/pickup';
+import {loadPickup} from '~/lib/pickup.server';
+import {useFreshData} from '~/lib/useFreshData';
 import filmStyles from '~/styles/film.css?url';
 
 // The cart page, in the film's look (`handle.film` drops the skeleton's chrome, app/root.tsx).
@@ -96,11 +97,14 @@ export async function action({request, context}: Route.ActionArgs) {
       // The pickup day and slot (D.9): the only attributes a customer sets.
       const date = String(inputs.pickupDate ?? '');
       const slot = String(inputs.pickupSlot ?? '');
-      const [current, window] = await Promise.all([
+      const [current, rules] = await Promise.all([
         cart.get(),
-        loadPickupWindow(context.storefront, {fresh: true}),
+        loadPickup(context.storefront, {fresh: true}),
       ]);
-      const pickup = checkPickup({date, slot}, window);
+      const pickup = checkPickup(
+        {date, slot},
+        windowFor(rules, cartRules(current)),
+      );
       if (pickup !== 'ok') {
         return data(
           {
@@ -110,7 +114,7 @@ export async function action({request, context}: Route.ActionArgs) {
                 message:
                   pickup === 'missing'
                     ? 'Pick a day and a time.'
-                    : 'Orders for that pickup have closed. Please pick another day or time.',
+                    : 'That pickup isn’t open for everything in your box. Pick another day or time.',
               },
             ],
             warnings: [],
@@ -158,6 +162,7 @@ export async function loader({context}: Route.LoaderArgs) {
 
 export default function Cart() {
   const cart = useLoaderData<typeof loader>();
+  useFreshData();
   // Set by /cart/checkout when it turns a cart back, or (without JavaScript) by a refused pickup.
   const refused = Boolean(useActionData<typeof action>()?.errors?.length);
   const turnedBack = useSearchParams()[0].has('pickup') || refused;

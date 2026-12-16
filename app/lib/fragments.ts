@@ -47,6 +47,15 @@ export const CART_QUERY_FRAGMENT = `#graphql
           title
           id
           vendor
+          pickupDays: metafield(namespace: "firebox", key: "pickup_days") {
+            value
+          }
+          pickupLeadDays: metafield(
+            namespace: "firebox"
+            key: "pickup_lead_days"
+          ) {
+            value
+          }
         }
         selectedOptions {
           name
@@ -102,6 +111,15 @@ export const CART_QUERY_FRAGMENT = `#graphql
           title
           id
           vendor
+          pickupDays: metafield(namespace: "firebox", key: "pickup_days") {
+            value
+          }
+          pickupLeadDays: metafield(
+            namespace: "firebox"
+            key: "pickup_lead_days"
+          ) {
+            value
+          }
         }
         selectedOptions {
           name

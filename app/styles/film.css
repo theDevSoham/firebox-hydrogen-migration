@@ -288,6 +288,18 @@ html.lenis, html.lenis body { height: auto; }
   .fb-card__seam { position: relative; z-index: 3; height: 0; }
   .fb-card__seam .fb-stamp { position: absolute; left: 50%; top: 0; --stamp-ink: var(--fb-red-bright); --stamp-size: clamp(40px, 3.4vw, 50px); }
   .fb-card__body { display: flex; flex-direction: column; gap: 10px; padding: 6px 22px 22px; }
+  /* Pickup tag: a kraft ticket over the photo's bottom edge, notched at both ends */
+  .fb-tag {
+    position: relative; z-index: 3; align-self: flex-start; display: flex; flex-direction: column; gap: 3px;
+    margin: -62px 0 6px -10px; padding: 11px 24px 9px; background: var(--fb-kraft); color: var(--fb-char);
+    transform: rotate(-3deg); transform-origin: 0 100%;
+    -webkit-mask: radial-gradient(circle at 0 50%, transparent 8px, var(--fb-char) 8.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 8px, var(--fb-char) 8.5px) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle at 0 50%, transparent 8px, var(--fb-char) 8.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 8px, var(--fb-char) 8.5px) right / 51% 100% no-repeat;
+  }
+  .fb-cta.fb-add.fb-add--closed:disabled { text-decoration: none; }
+  .fb-tag__label { font-size: 16px; line-height: 1; }
+  .fb-tag__day { font-size: clamp(34px, 2.8vw, 42px); line-height: 1; white-space: nowrap; }
+  .fb-tag__only { font-size: 17px; line-height: 1; color: var(--fb-ember); }
   .fb-card__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .fb-card__name { margin: 0; font: 700 clamp(26px, 2.4vw, 34px)/1 var(--font-label); letter-spacing: .04em; text-transform: uppercase; }
   .fb-card__price { font: 400 clamp(28px, 2.5vw, 36px)/1 var(--font-display); color: var(--fb-red-bright); white-space: nowrap; }
@@ -816,7 +828,6 @@ html:not([data-motion]) .fb-seal svg { animation: none; }
   .mn[data-theme="bark"] { background-color: var(--fb-bark); }
   .mn-head { padding: clamp(24px, 5vh, 56px) var(--gutter-r) clamp(16px, 3vh, 32px) var(--gutter-l); }
   .mn-kicker { margin: 0 0 10px; font-size: var(--fs-label); color: var(--fb-cream); }
-  .mn-pickup { margin: 14px 0 0; font-size: 20px; color: var(--fb-cream); }
   .mn-h { margin: 0; font-size: var(--fs-display); color: var(--fb-cream); }
 
   /* Chips: sticky under the nav; one row that scrolls sideways on phones */
@@ -884,6 +895,10 @@ html:not([data-motion]) .fb-seal svg { animation: none; }
     .mn .fb-card__edge { display: none; }
     .mn .fb-card__none { font-size: 12px; }
     .mn .fb-seal { top: 4px; right: 4px; transform-origin: 100% 0; transform: rotate(-10deg) scale(.5); }
+    .mn .fb-tag { margin: 0 0 4px -4px; padding: 8px 18px 6px; transform: rotate(-2deg); }
+    .mn .fb-tag__label { font-size: 14px; }
+    .mn .fb-tag__day { font-size: 28px; }
+    .mn .fb-tag__only { font-size: 15px; }
     .mn .fb-card__top { flex-direction: column; align-items: flex-start; gap: 4px; }
     .mn .fb-card__name { font-size: 24px; }
     .mn .fb-card__price { font-size: 26px; }

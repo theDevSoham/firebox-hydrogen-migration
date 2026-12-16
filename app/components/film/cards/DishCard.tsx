@@ -1,9 +1,11 @@
 import {AddToCart} from '~/components/film/cart/AddToCart';
+import {useDishPickup} from '~/components/film/cart/usePickup';
 import {Img} from '~/components/film/media/Img';
 import {Cta} from '~/components/film/ui/Cta';
 import {formatPrice, renderMessage, waLink} from '~/lib/film/format';
 import type {MenuItem} from '~/lib/film/model';
 import {NewSeal} from './NewSeal';
+import {PickupTag} from './PickupTag';
 import {SoldOutStamp} from './SoldOutStamp';
 
 // Menu item card in S4, option A: night card (handoff/04-components.md · DishCard).
@@ -19,6 +21,7 @@ type DishCardProps = {
 
 export function DishCard({item, whatsappNumber, nextDropHref}: DishCardProps) {
   const soldOut = item.soldOut;
+  const pickup = useDishPickup(item.pickup);
   const price = soldOut ? null : (formatPrice(item.price) ?? 'Ask on WhatsApp');
 
   return (
@@ -46,6 +49,7 @@ export function DishCard({item, whatsappNumber, nextDropHref}: DishCardProps) {
         </div>
       )}
       <div className="fb-card__body">
+        {!soldOut && pickup && <PickupTag dish={item.pickup} next={pickup} />}
         <div className="fb-card__top">
           <h3 className="fb-card__name">
             {item.name}
@@ -75,6 +79,16 @@ export function DishCard({item, whatsappNumber, nextDropHref}: DishCardProps) {
                 Get the next drop
               </Cta>
             </div>
+          ) : pickup && !pickup.day ? (
+            // A special with no date to order for right now.
+            <button
+              type="button"
+              className="fb-cta fb-cta--s fb-add fb-add--closed"
+              disabled
+            >
+              {pickup.opens ? 'Not open yet' : 'Orders closed'}
+              <span className="sr-only">: {item.name}</span>
+            </button>
           ) : item.variantId && item.price !== null ? (
             <AddToCart item={{...item, variantId: item.variantId}} />
           ) : (

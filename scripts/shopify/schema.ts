@@ -124,6 +124,26 @@ export const METAFIELD_DEFINITIONS: MetafieldDef[] = [
       'Pre-filled when someone taps Order. Can use {name}, {price}.',
     ),
   },
+  {
+    namespace: 'firebox',
+    ownerType: 'PRODUCT',
+    key: 'pickup_days',
+    name: 'Pickup days',
+    type: 'list.single_line_text_field',
+    description:
+      'The weekdays this dish can be collected on, e.g. only Tuesday, every week. Empty: every pickup day. For single dates, use Pickup date entries instead. Days the kitchen is closed (Pickup & order window) stay closed.',
+    validations: [choices(...WEEKDAY_CHOICES)],
+  },
+  {
+    namespace: 'firebox',
+    ownerType: 'PRODUCT',
+    key: 'pickup_lead_days',
+    name: 'Days needed',
+    type: 'number_integer',
+    description:
+      'Days from the order to the earliest pickup, for this dish only. Empty: the number in Pickup & order window.',
+    validations: [min(1), max(30)],
+  },
 ];
 
 // ---------- B.3–B.5 · metaobjects, in the order they must be created ----------
@@ -544,6 +564,61 @@ export const METAOBJECT_DEFINITIONS: MetaobjectDef[] = [
         description:
           'How many days ahead customers can book. Keep it at 11 or more, so every weekday always has an open date. Empty: 14.',
         validations: [min(1), max(90)],
+      },
+    ],
+  },
+  {
+    type: 'pickup_date',
+    name: 'Pickup date',
+    description:
+      'One calendar date for specials: which dishes, and when their orders open and close. ' +
+      'A dish on any Pickup date can only be ordered for its dates here, never the weekly days. ' +
+      'Keep past entries: deleting a dish’s last one puts it back on the weekly days.',
+    displayNameKey: 'name',
+    fields: [
+      {
+        ...text(
+          'name',
+          'Name',
+          60,
+          'Only staff see it, e.g. "Christmas ribs".',
+        ),
+        required: true,
+      },
+      {
+        key: 'date',
+        name: 'Pickup date',
+        type: 'date',
+        required: true,
+        description: 'The day customers collect.',
+      },
+      {
+        key: 'orders_open',
+        name: 'Orders open',
+        type: 'date_time',
+        description: 'Optional. Empty: open straight away.',
+      },
+      {
+        key: 'orders_close',
+        name: 'Orders close',
+        type: 'date_time',
+        required: true,
+        description: 'After this, the date disappears from the site by itself.',
+      },
+      {
+        key: 'dishes',
+        name: 'Dishes',
+        type: 'list.product_reference',
+        required: true,
+        description: 'The dishes customers can order for this date.',
+      },
+      {
+        key: 'slots',
+        name: 'Pickup slots',
+        type: 'list.single_line_text_field',
+        description:
+          'Optional, e.g. "12 pm – 3 pm". Empty: the slots in Pickup & order window.',
+        validations: [max(30)],
       },
     ],
   },

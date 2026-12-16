@@ -6,16 +6,18 @@ import {
 } from '@shopify/hydrogen';
 import type {CartLineUpdateInput} from '@shopify/hydrogen/storefront-api-types';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
-import {useRef, useState} from 'react';
+import {Suspense, useRef, useState} from 'react';
+import {Await, useRouteLoaderData} from 'react-router';
 import {BinIcon, EmptyBoxArt} from '~/components/film/ui/icons';
 import {trackCommerce} from '~/lib/analytics';
+import type {RootLoader} from '~/root';
 import {playRemoveFilm} from './cartFilm';
 import {PickupPicker} from './PickupPicker';
 import {usePickup} from './usePickup';
 
 // The cart in the film's look: lines with quantity, the pickup day and time (D.9), the subtotal,
 // and the button to checkout. The drawer and the /cart page both render it. The button goes
-// through /cart/checkout, which checks the pickup again; checkout itself is Shopify-hosted, and
+// through /cart/checkout, which checks the pickup again and asks the customer to sign in; checkout itself is Shopify-hosted, and
 // the order lands in the Shopify admin with the pickup on it.
 
 type Cart = CartApiQueryFragment | null;
@@ -32,7 +34,10 @@ export function CartContents({
   askForPickup?: boolean;
 }) {
   const cart = useOptimisticCart(original);
-  const pickup = usePickup(original?.attributes);
+  const pickup = usePickup(original);
+  const [unsaved, setUnsaved] = useState(false);
+  const ready = pickup.ready && !unsaved;
+  const isLoggedIn = useRouteLoaderData<RootLoader>('root')?.isLoggedIn;
   const [asked, setAsked] = useState(askForPickup);
   const firstDay = useRef<HTMLInputElement>(null);
   const lines = (cart?.lines?.nodes ?? []).filter(
@@ -71,11 +76,13 @@ export function CartContents({
       {pickup.window ? (
         <PickupPicker
           window={pickup.window}
+          limited={pickup.limited}
+          onUnsaved={setUnsaved}
           saved={pickup.saved}
           firstRef={firstDay}
           message={
             pickup.message ??
-            (asked && !pickup.ready && !pickup.saving
+            (asked && !ready && !pickup.saving
               ? 'Pick a day and a time first.'
               : null)
           }
@@ -107,12 +114,12 @@ export function CartContents({
           <a
             className="fb-cta fb-cta--l fb-cart__checkout"
             href="/cart/checkout"
-            aria-disabled={pending || !pickup.ready || undefined}
+            aria-disabled={pending || !ready || undefined}
             data-busy={pending || pickup.saving ? '' : undefined}
             onClick={(event) => {
               // A line or pickup still on its way isn't in Shopify's cart yet.
               if (pending || pickup.saving) return event.preventDefault();
-              if (!pickup.ready) {
+              if (!ready) {
                 event.preventDefault();
                 setAsked(true);
                 firstDay.current?.focus();
@@ -129,7 +136,11 @@ export function CartContents({
               });
             }}
           >
-            Checkout
+            <Suspense fallback="Checkout">
+              <Await resolve={isLoggedIn} errorElement="Checkout">
+                {(signedIn) => (signedIn ? 'Checkout' : 'Sign in & checkout')}
+              </Await>
+            </Suspense>
           </a>
         )}
       </div>

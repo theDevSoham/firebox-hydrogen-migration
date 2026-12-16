@@ -10,14 +10,20 @@ import type {PickupWindow} from '~/lib/pickup';
 
 export function PickupPicker({
   window: pickup,
+  limited,
   saved,
   message,
+  onUnsaved,
   firstRef,
 }: {
   window: PickupWindow;
+  /** The dishes in the cart not made every day, and their days (empty: none open). */
+  limited: {name: string; when: string}[];
   saved: SavedPickup;
   /** What's wrong, if anything: not chosen, closed since, or not saved. */
   message: string | null;
+  /** The day was changed to one without the chosen time, so the cart still has the old pickup. */
+  onUnsaved: (unsaved: boolean) => void;
   firstRef: RefObject<HTMLInputElement>;
 }) {
   const id = useId();
@@ -26,7 +32,30 @@ export function PickupPicker({
   useEffect(() => setDate(saved.date), [saved.date]);
   const chosen = pickup.days.find((day) => day.date === date);
 
+  // Slots can differ by date. Before a day is chosen, show every one.
+  const slots = chosen?.slots ?? [
+    ...new Set(pickup.days.flatMap((day) => day.slots)),
+  ];
+  const made = limited.map(({name, when}) => `${name} (${when})`);
+
   if (!pickup.days.length) {
+    const none = limited.filter(({when}) => !when).map(({name}) => name);
+    if (none.length) {
+      return (
+        <p className="fb-pickup__message" role="status">
+          Orders are closed for {sentence(none)}. Take{' '}
+          {none.length === 1 ? 'it' : 'them'} out to order the rest.
+        </p>
+      );
+    }
+    if (limited.length) {
+      return (
+        <p className="fb-pickup__message" role="status">
+          Nothing in your box shares a pickup day: {sentence(made)}. Take one
+          out and order it separately.
+        </p>
+      );
+    }
     return (
       <p className="fb-pickup__message" role="status">
         No pickup days are open right now. Message us on WhatsApp and
@@ -49,19 +78,29 @@ export function PickupPicker({
             const {form} = event.target as HTMLInputElement;
             if (!form) return;
             const values = new FormData(form);
-            setDate((values.get('pickupDate') as string | null) ?? null);
-            if (values.get('pickupDate') && values.get('pickupSlot')) {
-              form.requestSubmit();
-            }
+            const day = pickup.days.find(
+              (d) => d.date === values.get('pickupDate'),
+            );
+            setDate(day?.date ?? null);
+            const complete = day?.slots.includes(
+              String(values.get('pickupSlot')),
+            );
+            onUnsaved(!complete);
+            if (complete) form.requestSubmit();
           }}
         >
           <p className="fb-pickup__intro">
-            Smoked to order, so we need {pickup.leadDays}{' '}
-            {pickup.leadDays === 1 ? 'day' : 'days'}. Next pickup:{' '}
-            <strong>{pickup.days[0].label}</strong>.
+            {pickup.leadDays !== null && (
+              <>
+                Smoked to order, so we need {pickup.leadDays}{' '}
+                {pickup.leadDays === 1 ? 'day' : 'days'}.{' '}
+              </>
+            )}
+            Next pickup: <strong>{pickup.days[0].label}</strong>.
             {pickup.closed.length > 0 && (
               <> Orders are closed for {sentence(pickup.closed)}.</>
             )}
+            {limited.length > 0 && <> Only made some days: {sentence(made)}.</>}
           </p>
 
           <fieldset className="fb-pickup__group">
@@ -92,7 +131,7 @@ export function PickupPicker({
           <fieldset className="fb-pickup__group">
             <legend className="fb-yanone">Pickup time</legend>
             <div className="fb-pickup__chips">
-              {pickup.slots.map((slot) => (
+              {slots.map((slot) => (
                 <label key={slot} className="fb-pickup__chip">
                   <input
                     type="radio"

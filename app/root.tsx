@@ -26,7 +26,7 @@ import {WhatsAppTracker} from './components/film/site/WhatsAppTracker';
 import {clarityProjectId, gaMeasurementId} from '~/lib/analytics';
 import {toWhatsAppFloat} from '~/lib/film/model';
 import {SITE_SETTINGS_QUERY} from '~/lib/film/query';
-import {loadPickupWindow} from '~/lib/pickup.server';
+import {loadPickup} from '~/lib/pickup.server';
 
 export type RootLoader = typeof loader;
 
@@ -130,9 +130,9 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
         console.error(error);
         return null;
       }),
-    // The pickup days the cart offers (D.9). A failure only hides the picker: /cart/checkout
+    // The pickup rules behind the dish tags and the cart's days (D.9). A failure only hides them: /cart/checkout
     // checks the order window itself.
-    loadPickupWindow(storefront).catch((error: Error) => {
+    loadPickup(storefront).catch((error: Error) => {
       console.error(error);
       return null;
     }),

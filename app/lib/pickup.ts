@@ -1,8 +1,10 @@
 // The order window (PORTING-DECISIONS.md · D.9): which pickup days and slots a customer can choose
 // right now. Everything is smoked to order, so a pickup day closes `leadDays` calendar days ahead:
-// with 4, Friday is the last day to order for Tuesday. The owner sets the rules in Shopify
-// (the pickup_settings entry); this file only does the date maths. No imports, so the setup
-// script and the tests share it.
+// with 4, Friday is the last day to order for Tuesday. The owner sets the rules in Shopify: the
+// kitchen's in the pickup_settings entry, and a dish's own (its pickup days, its days needed) on
+// the product. A special has calendar dates instead (pickup_date entries), each with its own
+// opening and closing time. This file only does the date maths. No imports, so the setup script and the tests
+// share it.
 //
 // Days are 'YYYY-MM-DD' strings in India time. The server runs in UTC, so never read a day off a
 // plain Date.
@@ -59,6 +61,37 @@ export const PICKUP_DEFAULTS: PickupSettings = {
   bookingDays: 14,
 };
 
+/** A dish's own rules, from its product. Empty ones follow the kitchen's. */
+export type DishRules = {
+  /** The product's id, which calendar dates are linked to. */
+  id: string;
+  /** The weekdays it can be collected on. Empty: every pickup day. */
+  days: string[];
+  /** Replaces the kitchen's leadDays. Null: the same as the kitchen's. */
+  leadDays: number | null;
+};
+
+/** A date from the calendar (a pickup_date entry), for the dishes linked to it. */
+export type CalendarDate = {
+  date: string;
+  /** When ordering starts. Null: already open. */
+  opensAt: number | null;
+  closesAt: number;
+  dishes: string[];
+  /** Empty: the kitchen's slots. */
+  slots: string[];
+};
+
+/** Every rule and the server's clock: what the browser needs to work out any window. */
+export type Pickup = {
+  settings: PickupSettings;
+  /** The calendar's dates from today on. */
+  calendar: CalendarDate[];
+  /** Every dish ever linked to a calendar date. The weekly rules never apply to these. */
+  specials: string[];
+  now: number;
+};
+
 /** The cart attributes, which Shopify copies onto the order for staff (and WhatsApp) to read. */
 export const PICKUP_KEYS = {
   /** 2026-12-22: sorts, and is what the checks read. */
@@ -72,16 +105,18 @@ export type PickupDay = {
   date: string;
   /** Tue 22 Dec */
   label: string;
+  closesAt: number;
   /** Fri 18 Dec, 11:59 pm */
   orderBy: string;
+  slots: string[];
 };
 
 export type PickupWindow = {
-  leadDays: number;
+  /** Null with a special in the cart: its dates follow the calendar, not a wait. */
+  leadDays: number | null;
   days: PickupDay[];
   /** Open days coming up that can no longer be ordered for. */
   closed: string[];
-  slots: string[];
 };
 
 type Attribute = {key: string; value?: string | null};
@@ -116,12 +151,34 @@ function longDay(day: string) {
   return `${weekday(day)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
-/** 18:00 → 6 pm; null → 11:59 pm */
-function clock(time: string | null) {
-  const [h, m] = (time ?? '23:59').split(':').map(Number);
+/** 18:00 → 6 pm */
+function clock(time: string) {
+  const [h, m] = time.split(':').map(Number);
   const minutes = m ? `:${String(m).padStart(2, '0')}` : '';
   return `${h % 12 || 12}${minutes} ${h < 12 ? 'am' : 'pm'}`;
 }
+
+/** A moment as Fri 18 Dec, 9 pm. Midnight reads as the end of the day before. */
+function moment(at: number) {
+  const {time} = indiaNow(new Date(at));
+  const shown = indiaNow(new Date(time === '00:00' ? at - 60_000 : at));
+  return `${shortDay(shown.day)}, ${clock(shown.time)}`;
+}
+
+const indiaTime = (day: string, time: string) =>
+  Date.parse(`${day}T${time}:00+05:30`);
+
+const pickupDay = (
+  date: string,
+  closesAt: number,
+  slots: string[],
+): PickupDay => ({
+  date,
+  label: shortDay(date),
+  closesAt,
+  orderBy: moment(closesAt),
+  slots,
+});
 
 // ---------- settings ----------
 
@@ -176,9 +233,209 @@ export function toPickupSettings(
   };
 }
 
+/** A Shopify date and time. Shopify sends UTC, sometimes without saying so. */
+function instant(field: Field): number | null {
+  const value = field?.value;
+  if (!value) return null;
+  const at = Date.parse(
+    /(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`,
+  );
+  return Number.isNaN(at) ? null : at;
+}
+
+/**
+ * Everything the owner set, as of now. A calendar entry with no usable date or closing time offers
+ * nothing, but its dishes still count as specials, so a mistake never opens them all week.
+ */
+export function toPickup(
+  entry: Parameters<typeof toPickupSettings>[0],
+  dates: {
+    date?: Field;
+    orders_open?: Field;
+    orders_close?: Field;
+    dishes?: Field;
+    slots?: Field;
+  }[],
+  now: number,
+): Pickup {
+  const today = indiaNow(new Date(now)).day;
+  const calendar: CalendarDate[] = [];
+  for (const entry of dates) {
+    const date = entry.date?.value ?? '';
+    const closesAt = instant(entry.orders_close);
+    if (!DATE.test(date) || date < today || closesAt === null) continue;
+    calendar.push({
+      date,
+      opensAt: instant(entry.orders_open),
+      closesAt,
+      dishes: list(entry.dishes),
+      slots: [...new Set(list(entry.slots))],
+    });
+  }
+  return {
+    settings: toPickupSettings(entry),
+    calendar: calendar.sort((a, b) => a.date.localeCompare(b.date)),
+    specials: [...new Set(dates.flatMap((entry) => list(entry.dishes)))],
+    now,
+  };
+}
+
+type ProductFields = {id: string; pickupDays?: Field; pickupLeadDays?: Field};
+
+/** A dish's id, firebox.pickup_days and firebox.pickup_lead_days. */
+export function toDishRules(product: ProductFields): DishRules {
+  const chosen = list(product.pickupDays);
+  return {
+    id: product.id,
+    days: WEEKDAY_CHOICES.filter((day) => chosen.includes(day)),
+    leadDays: count(product.pickupLeadDays, 0) || null,
+  };
+}
+
+/** The rules of every dish in a cart. */
+export function cartRules(
+  cart:
+    | {
+        lines?: {
+          nodes: {merchandise: {product: ProductFields}}[];
+        };
+      }
+    | null
+    | undefined,
+): DishRules[] {
+  return (cart?.lines?.nodes ?? []).map(({merchandise: {product}}) =>
+    toDishRules(product),
+  );
+}
+
+/**
+ * The rules for dishes collected together: only the days they all share, and the longest wait.
+ * Booking always reaches a full week past the wait, so a dish made one day a week has a date.
+ */
+export function rulesFor(
+  settings: PickupSettings,
+  dishes: DishRules[],
+): PickupSettings {
+  const leadDays = dishes.length
+    ? Math.max(...dishes.map((dish) => dish.leadDays ?? settings.leadDays))
+    : settings.leadDays;
+  return {
+    ...settings,
+    leadDays,
+    openDays: settings.openDays.filter((day) =>
+      dishes.every((dish) => !dish.days.length || dish.days.includes(day)),
+    ),
+    bookingDays: Math.max(settings.bookingDays, leadDays + 7),
+  };
+}
+
+/** A special's calendar: the dates to order for now, those closed, and when the next one opens. */
+function calendarFor({settings, calendar, now}: Pickup, dish: DishRules) {
+  const open = new Map<string, PickupDay>();
+  const closed = new Set<string>();
+  let opensAt: number | null = null;
+  for (const entry of calendar) {
+    // The kitchen's closed dates win over the calendar.
+    if (!entry.dishes.includes(dish.id)) continue;
+    if (settings.blockedDates.includes(entry.date)) continue;
+    if (now >= entry.closesAt) {
+      closed.add(entry.date);
+    } else if (entry.opensAt !== null && now < entry.opensAt) {
+      opensAt = Math.min(opensAt ?? Infinity, entry.opensAt);
+    } else if (entry.closesAt > (open.get(entry.date)?.closesAt ?? 0)) {
+      const slots = entry.slots.length ? entry.slots : settings.slots;
+      open.set(entry.date, pickupDay(entry.date, entry.closesAt, slots));
+    }
+  }
+  return {
+    days: [...open.values()],
+    closed: [...closed].filter((date) => !open.has(date)).map(shortDay),
+    opensAt,
+  };
+}
+
+/**
+ * What these dishes can be booked for together, at the moment the server read the rules: the days
+ * every one of them has, each closing when the first of them closes.
+ */
+export function windowFor(pickup: Pickup, dishes: DishRules[]): PickupWindow {
+  const {settings, now} = pickup;
+  const specials = dishes.filter((dish) => pickup.specials.includes(dish.id));
+  const weekly = dishes.filter((dish) => !pickup.specials.includes(dish.id));
+  const rules = rulesFor(settings, weekly);
+  if (!specials.length) return pickupWindow(rules, new Date(now));
+
+  const calendars = specials.map((dish) => calendarFor(pickup, dish));
+  const sets = calendars.map(({days}) => days);
+  if (weekly.length) {
+    // The calendar can reach further ahead than weekly booking does.
+    const last = pickup.calendar.at(-1)?.date;
+    const ahead = last
+      ? Math.ceil((indiaTime(last, '23:59') - now) / DAY_MS)
+      : 0;
+    sets.push(
+      pickupWindow(
+        {...rules, bookingDays: Math.max(rules.bookingDays, ahead)},
+        new Date(now),
+      ).days,
+    );
+  }
+  const days = sets[0].flatMap((first) => {
+    const same = sets.map((set) => set.find((day) => day.date === first.date));
+    if (!same.every((day) => day !== undefined)) return [];
+    // Weekly dishes go with the special's slots.
+    const slots = same
+      .slice(0, specials.length)
+      .reduce(
+        (all, day) => all.filter((s) => day.slots.includes(s)),
+        first.slots,
+      );
+    const closesAt = Math.min(...same.map((day) => day.closesAt));
+    return slots.length ? [pickupDay(first.date, closesAt, slots)] : [];
+  });
+  return {
+    leadDays: null,
+    days,
+    closed: [...new Set(calendars.flatMap(({closed}) => closed))],
+  };
+}
+
+/** For a dish card: its first open day, or when ordering next opens. */
+export function nextPickup(pickup: Pickup, dish: DishRules) {
+  const next = windowFor(pickup, [dish]).days[0];
+  const opensAt = next ? null : calendarFor(pickup, dish).opensAt;
+  return {
+    day: next?.label ?? null,
+    orderBy: next?.orderBy ?? null,
+    special: pickup.specials.includes(dish.id),
+    opens: opensAt === null ? null : moment(opensAt),
+  };
+}
+
+/**
+ * The days a dish is limited to, in words: 'Tuesdays', or a special's dates, 'Tue 22 Dec'. Null:
+ * any pickup day. Empty: a special with nothing open.
+ */
+export function limitedTo(pickup: Pickup, dish: DishRules): string | null {
+  if (!pickup.specials.includes(dish.id)) {
+    return dish.days.length ? dayNames(dish.days) : null;
+  }
+  return calendarFor(pickup, dish)
+    .days.slice(0, 3)
+    .map((day) => day.label)
+    .join(', ');
+}
+
+/** ['Tuesday', 'Friday'] → Tue & Fri; ['Tuesday'] → Tuesdays */
+export function dayNames(days: string[]) {
+  if (days.length === 1) return `${days[0]}s`;
+  const short = days.map((day) => day.slice(0, 3));
+  return `${short.slice(0, -1).join(', ')} & ${short.at(-1)}`;
+}
+
 // ---------- the window ----------
 
-/** The days and slots that can be booked at this moment. */
+/** The days and slots the weekly rules offer at this moment. */
 export function pickupWindow(
   settings: PickupSettings,
   now: Date,
@@ -197,14 +454,14 @@ export function pickupWindow(
     if (n < earliest) {
       closed.push(shortDay(date));
     } else {
-      days.push({
-        date,
-        label: shortDay(date),
-        orderBy: `${shortDay(addDays(date, -settings.leadDays))}, ${clock(settings.cutoffTime)}`,
-      });
+      const closes = indiaTime(
+        addDays(date, -settings.leadDays),
+        settings.cutoffTime ?? '23:59',
+      );
+      days.push(pickupDay(date, closes, settings.slots));
     }
   }
-  return {leadDays: settings.leadDays, days, closed, slots: settings.slots};
+  return {leadDays: settings.leadDays, days, closed};
 }
 
 /** The day and slot saved on a cart, whether or not they can still be booked. */
@@ -220,7 +477,7 @@ export function checkPickup(
   window: PickupWindow,
 ): 'ok' | 'missing' | 'closed' {
   if (!date || !slot) return 'missing';
-  return window.days.some((d) => d.date === date) && window.slots.includes(slot)
+  return window.days.some((d) => d.date === date && d.slots.includes(slot))
     ? 'ok'
     : 'closed';
 }
