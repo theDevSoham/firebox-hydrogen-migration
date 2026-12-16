@@ -736,7 +736,30 @@ html:not([data-motion]) .fb-seal svg { animation: none; }
   .fb-cart__total dd { margin: 0; font-size: 40px; color: var(--fb-cream); }
   .fb-cart__note { margin: 0; color: var(--fb-kraft); font-size: 16px; }
   .fb-cart__checkout { width: 100%; }
-  .fb-cart__checkout[aria-disabled] { opacity: .6; cursor: progress; }
+  .fb-cart__checkout[aria-disabled] { opacity: .6; }
+  .fb-cart__checkout[data-busy] { cursor: progress; }
+
+  /* Pickup day and time: radio chips (PickupPicker.tsx) */
+  .fb-pickup { display: flex; flex-direction: column; gap: 16px; padding: 20px 0; border-bottom: 1px solid rgb(254 242 218 / .2); }
+  .fb-pickup__intro, .fb-pickup__by, .fb-pickup__message { margin: 0; font-size: 16px; line-height: 1.4; color: var(--fb-kraft); }
+  .fb-pickup__intro strong { color: var(--fb-cream); font-weight: 600; }
+  .fb-pickup__message { color: var(--fb-amber); }
+  .fb-pickup__message:empty { display: none; }
+  .fb-pickup__group { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .fb-pickup__group legend { padding: 0 0 10px; font-size: 20px; color: var(--fb-cream); }
+  .fb-pickup__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fb-pickup__by { margin-top: 10px; }
+  .fb-pickup__chip { position: relative; cursor: pointer; }
+  .fb-pickup__chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .fb-pickup__chip span {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; box-shadow: inset 0 0 0 2px rgb(254 242 218 / .4);
+    font: 700 18px/1 var(--font-label); letter-spacing: .04em; color: var(--fb-cream); white-space: nowrap;
+  }
+  .fb-pickup__chip input:checked + span { background: var(--fb-cream); color: var(--fb-char); box-shadow: none; }
+  .fb-pickup__chip input:focus-visible + span { outline: 3px solid var(--fb-amber); outline-offset: 2px; }
+  @media (hover: hover) { .fb-pickup__chip input:not(:checked):hover + span { box-shadow: inset 0 0 0 2px var(--fb-amber); color: var(--fb-amber); } }
+  .fb-pickup__save { align-self: flex-start; }
+  html[data-motion] .fb-pickup__save { display: none; }
 
   .fb-cart__empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 0 24px; text-align: center; }
   .fb-cart__empty p { margin: 0; }
@@ -793,6 +816,7 @@ html:not([data-motion]) .fb-seal svg { animation: none; }
   .mn[data-theme="bark"] { background-color: var(--fb-bark); }
   .mn-head { padding: clamp(24px, 5vh, 56px) var(--gutter-r) clamp(16px, 3vh, 32px) var(--gutter-l); }
   .mn-kicker { margin: 0 0 10px; font-size: var(--fs-label); color: var(--fb-cream); }
+  .mn-pickup { margin: 14px 0 0; font-size: 20px; color: var(--fb-cream); }
   .mn-h { margin: 0; font-size: var(--fs-display); color: var(--fb-cream); }
 
   /* Chips: sticky under the nav; one row that scrolls sideways on phones */

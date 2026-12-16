@@ -7,6 +7,8 @@
 // Shopify admin and it doesn't depend on the setup app staying installed. Every definition is
 // readable by the storefront.
 
+import {WEEKDAY_CHOICES} from '../../app/lib/pickup';
+
 export type Validation = {name: string; value: string};
 
 export type FieldDef = {
@@ -487,6 +489,62 @@ export const METAOBJECT_DEFINITIONS: MetaobjectDef[] = [
       ),
       text('seo_title', 'Search title', 80),
       lines('seo_description', 'Search description', 200),
+    ],
+  },
+  {
+    type: 'pickup_settings',
+    name: 'Pickup & order window',
+    description:
+      'One entry (handle "pickup"): when orders close, and the days and times customers can collect. ' +
+      'Changes apply to new orders only.',
+    fields: [
+      {
+        key: 'lead_days',
+        name: 'Days needed',
+        type: 'number_integer',
+        description:
+          'Calendar days from the order to the earliest pickup. With 4, Friday is the last day to order for Tuesday. Empty: 4.',
+        validations: [min(1), max(30)],
+      },
+      {
+        key: 'cutoff_time',
+        name: 'Orders close at',
+        type: 'single_line_text_field',
+        description:
+          'India time, 24-hour, e.g. 18:00, on the last day to order. Empty: midnight at the end of that day.',
+        validations: [
+          {name: 'regex', value: '^([01][0-9]|2[0-3]):[0-5][0-9]$'},
+        ],
+      },
+      {
+        key: 'open_days',
+        name: 'Pickup days',
+        type: 'list.single_line_text_field',
+        description: 'The weekdays customers can collect on.',
+        validations: [choices(...WEEKDAY_CHOICES)],
+      },
+      {
+        key: 'blocked_dates',
+        name: 'Closed dates',
+        type: 'list.date',
+        description: 'Single dates with no pickup: holidays, days off.',
+      },
+      {
+        key: 'slots',
+        name: 'Pickup slots',
+        type: 'list.single_line_text_field',
+        description:
+          'The times to choose from, as customers see them, e.g. "12 pm – 3 pm". The same every day.',
+        validations: [max(30)],
+      },
+      {
+        key: 'booking_days',
+        name: 'Book ahead',
+        type: 'number_integer',
+        description:
+          'How many days ahead customers can book. Keep it at 11 or more, so every weekday always has an open date. Empty: 14.',
+        validations: [min(1), max(90)],
+      },
     ],
   },
 ];

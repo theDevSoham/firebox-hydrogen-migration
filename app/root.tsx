@@ -26,6 +26,7 @@ import {WhatsAppTracker} from './components/film/site/WhatsAppTracker';
 import {clarityProjectId, gaMeasurementId} from '~/lib/analytics';
 import {toWhatsAppFloat} from '~/lib/film/model';
 import {SITE_SETTINGS_QUERY} from '~/lib/film/query';
+import {loadPickupWindow} from '~/lib/pickup.server';
 
 export type RootLoader = typeof loader;
 
@@ -114,7 +115,7 @@ export async function loader(args: Route.LoaderArgs) {
 async function loadCriticalData({context}: Route.LoaderArgs) {
   const {storefront} = context;
 
-  const [header, siteSettings] = await Promise.all([
+  const [header, siteSettings, pickup] = await Promise.all([
     storefront.query(HEADER_QUERY, {
       cache: storefront.CacheLong(),
       variables: {
@@ -129,9 +130,15 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
         console.error(error);
         return null;
       }),
+    // The pickup days the cart offers (D.9). A failure only hides the picker: /cart/checkout
+    // checks the order window itself.
+    loadPickupWindow(storefront).catch((error: Error) => {
+      console.error(error);
+      return null;
+    }),
   ]);
 
-  return {header, whatsappFloat: toWhatsAppFloat(siteSettings)};
+  return {header, pickup, whatsappFloat: toWhatsAppFloat(siteSettings)};
 }
 
 /**

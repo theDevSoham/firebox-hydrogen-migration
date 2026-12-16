@@ -12,6 +12,7 @@
     "preview": "shopify hydrogen preview --build",
     "lint": "eslint --no-error-on-unmatched-pattern .",
     "typecheck": "react-router typegen && tsc --noEmit && tsc --noEmit -p scripts",
+    "test": "tsx --test scripts/check-pickup.ts",
     "codegen": "shopify hydrogen codegen && react-router typegen",
     "shopify:setup": "tsx scripts/shopify-setup.ts",
     "shopify:validate": "tsx scripts/shopify/validate-operations.ts",

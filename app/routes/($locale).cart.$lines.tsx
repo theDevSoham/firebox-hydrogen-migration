@@ -2,7 +2,8 @@ import {redirect} from 'react-router';
 import type {Route} from './+types/cart.$lines';
 
 /**
- * Automatically creates a new cart based on the URL and redirects straight to checkout.
+ * Automatically creates a new cart based on the URL and opens it at /cart, where the customer picks
+ * a pickup day before checkout (PORTING-DECISIONS.md · D.9).
  * Expected URL structure:
  * ```js
  * /cart/<variant_id>:<quantity>
@@ -57,12 +58,7 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
   // Update cart id in cookie
   const headers = cart.setCartId(cartResult.id);
 
-  // redirect to checkout
-  if (cartResult.checkoutUrl) {
-    return redirect(cartResult.checkoutUrl, {headers});
-  } else {
-    throw new Error('No checkout URL found');
-  }
+  return redirect('/cart', {headers});
 }
 
 export default function Component() {

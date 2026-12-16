@@ -289,6 +289,18 @@ The film must hold together on a slow phone and a slow connection.
 - **Lite devices** (`html[data-lite]`: Save-Data on, 4 GB of memory or less, or four cores or fewer) skip the canvas smoke and steam, the intro's blended flame, the cards' parallax and the smoothed wheel. Everything else plays.
 - **Development:** `/?hold=4000` keeps the film "loading" for that long, to see the curtain wait.
 
+### D.9 The order window (2026-12-16)
+
+Everything is smoked to order and collected, so every order has a pickup day and slot, and each day closes ahead of time.
+
+- **The rule:** pickup is at least **4 calendar days** after the order, in India time. Friday is the last day to order for Tuesday; on Saturday the next Tuesday is ten days off. Closed days count towards the four. `app/lib/pickup.ts` does the date maths (`npm test`).
+- **The owner sets it in Shopify:** the **Pickup & order window** entry (`pickup_settings`, handle `pickup`) holds the days needed, closing time (empty: midnight), pickup days, closed dates, slots, and how far ahead customers can book (14 days). An empty field falls back to the repo's default (D.2.5). **The pickup days (Monday to Saturday) and the three slots are placeholders until the client confirms them.**
+- **One pickup per order**, chosen in the cart and saved as cart attributes, which Shopify copies onto the order: `Pickup date` (2026-12-22), `Pickup day` (Tuesday 22 December), `Pickup slot`.
+- **Checked twice on our server:** when it's saved (`/cart`), and again at `/cart/checkout`, the only link to Shopify's checkout. `/cart/<variant>:<quantity>` links now open the cart instead of skipping to checkout.
+- **Known gap:** without Shopify Plus, our own code can't run inside checkout, so someone already there can still pay after closing time. Still to build: flagging those orders for staff.
+- **In the admin, still to do:** local pickup on for the kitchen, shipping rates off (D.4.3).
+- Not built yet: daily specials (which days a dish is available), and limits per slot.
+
 ## E. Build order
 
 1. Port the film into Hydrogen with static data shaped exactly like section B (no store needed).

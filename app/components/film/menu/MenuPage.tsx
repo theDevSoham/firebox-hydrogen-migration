@@ -7,6 +7,7 @@ import {InPageLinks} from '~/components/film/site/InPageLinks';
 import {SiteNav} from '~/components/film/site/SiteNav';
 import {Cta} from '~/components/film/ui/Cta';
 import {JOIN_LIST_MESSAGE, waLink} from '~/lib/film/format';
+import {useNextPickup} from '~/components/film/cart/usePickup';
 import type {MenuChapter, Settings} from '~/lib/film/model';
 import {MenuMotion} from './MenuMotion';
 
@@ -25,6 +26,7 @@ export function MenuPage({
   chapters: MenuChapter[];
   settings: Settings;
 }) {
+  const nextPickup = useNextPickup();
   const nextDropHref =
     settings.broadcastLink ||
     waLink(settings.whatsappNumber, JOIN_LIST_MESSAGE);
@@ -46,6 +48,11 @@ export function MenuPage({
           <header className="mn-head">
             <p className="fb-yanone mn-kicker">{settings.locationLabel}</p>
             <h1 className="fb-anton mn-h">Menu</h1>
+            {nextPickup && (
+              <p className="fb-yanone mn-pickup">
+                Order now, pick up from {nextPickup.label}
+              </p>
+            )}
           </header>
 
           {chapters.length > 0 ? (

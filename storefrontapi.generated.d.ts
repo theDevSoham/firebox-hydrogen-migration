@@ -983,6 +983,32 @@ export type SiteSettingsQuery = {
   }>;
 };
 
+export type PickupQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type PickupQuery = {
+  pickup?: StorefrontAPI.Maybe<{
+    lead_days?: StorefrontAPI.Maybe<
+      Pick<StorefrontAPI.MetaobjectField, 'value'>
+    >;
+    cutoff_time?: StorefrontAPI.Maybe<
+      Pick<StorefrontAPI.MetaobjectField, 'value'>
+    >;
+    open_days?: StorefrontAPI.Maybe<
+      Pick<StorefrontAPI.MetaobjectField, 'value'>
+    >;
+    blocked_dates?: StorefrontAPI.Maybe<
+      Pick<StorefrontAPI.MetaobjectField, 'value'>
+    >;
+    slots?: StorefrontAPI.Maybe<Pick<StorefrontAPI.MetaobjectField, 'value'>>;
+    booking_days?: StorefrontAPI.Maybe<
+      Pick<StorefrontAPI.MetaobjectField, 'value'>
+    >;
+  }>;
+};
+
 export type MoneyFragment = Pick<
   StorefrontAPI.MoneyV2,
   'currencyCode' | 'amount'
@@ -2192,6 +2218,10 @@ interface GeneratedQueryTypes {
   '#graphql\n  query SiteSettings($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    settings: metaobject(handle: {type: "site_settings", handle: "site"}) {\n      whatsapp_number: field(key: "whatsapp_number") { value }\n      whatsapp_float_enabled: field(key: "whatsapp_float_enabled") { value }\n      whatsapp_float_message: field(key: "whatsapp_float_message") { value }\n    }\n  }\n': {
     return: SiteSettingsQuery;
     variables: SiteSettingsQueryVariables;
+  };
+  '#graphql\n  query Pickup($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    pickup: metaobject(handle: {type: "pickup_settings", handle: "pickup"}) {\n      lead_days: field(key: "lead_days") { value }\n      cutoff_time: field(key: "cutoff_time") { value }\n      open_days: field(key: "open_days") { value }\n      blocked_dates: field(key: "blocked_dates") { value }\n      slots: field(key: "slots") { value }\n      booking_days: field(key: "booking_days") { value }\n    }\n  }\n': {
+    return: PickupQuery;
+    variables: PickupQueryVariables;
   };
   '#graphql\n  fragment Shop on Shop {\n    id\n    name\n    description\n    primaryDomain {\n      url\n    }\n    brand {\n      logo {\n        image {\n          url\n        }\n      }\n    }\n  }\n  query Header(\n    $country: CountryCode\n    $headerMenuHandle: String!\n    $language: LanguageCode\n  ) @inContext(language: $language, country: $country) {\n    shop {\n      ...Shop\n    }\n    menu(handle: $headerMenuHandle) {\n      ...Menu\n    }\n  }\n  #graphql\n  fragment MenuItem on MenuItem {\n    id\n    resourceId\n    tags\n    title\n    type\n    url\n  }\n  fragment ChildMenuItem on MenuItem {\n    ...MenuItem\n  }\n  fragment ParentMenuItem on MenuItem {\n    ...MenuItem\n    items {\n      ...ChildMenuItem\n    }\n  }\n  fragment Menu on Menu {\n    id\n    items {\n      ...ParentMenuItem\n    }\n  }\n\n': {
     return: HeaderQuery;

@@ -270,3 +270,18 @@ export const SITE_SETTINGS_QUERY = `#graphql
     }
   }
 ` as const;
+
+/** The order window's rules (app/lib/pickup.ts), for the cart, the checks and checkout. */
+export const PICKUP_QUERY = `#graphql
+  query Pickup($country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    pickup: metaobject(handle: {type: "pickup_settings", handle: "pickup"}) {
+      lead_days: field(key: "lead_days") { value }
+      cutoff_time: field(key: "cutoff_time") { value }
+      open_days: field(key: "open_days") { value }
+      blocked_dates: field(key: "blocked_dates") { value }
+      slots: field(key: "slots") { value }
+      booking_days: field(key: "booking_days") { value }
+    }
+  }
+` as const;

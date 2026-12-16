@@ -51,8 +51,9 @@ function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
 
   return (
     <div>
-      <a href={checkoutUrl} target="_self">
-        <p>Continue to Checkout &rarr;</p>
+      {/* The cart page, where the pickup day is chosen (PORTING-DECISIONS.md · D.9). */}
+      <a href="/cart" target="_self">
+        <p>Choose pickup and check out &rarr;</p>
       </a>
       <br />
     </div>
