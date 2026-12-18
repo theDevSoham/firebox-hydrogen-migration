@@ -111,6 +111,29 @@ export const PRODUCT_SET = `#graphql
   }
 `;
 
+/** Every dish and whether checkout would ask to ship it. */
+export const SHIPPING_DISHES = `#graphql
+  query FireboxShippingDishes($after: String) {
+    products(first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        id
+        handle
+        variants(first: 100) { nodes { id inventoryItem { requiresShipping } } }
+      }
+    }
+  }
+`;
+
+export const NO_SHIPPING = `#graphql
+  mutation FireboxNoShipping($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+    productVariantsBulkUpdate(productId: $productId, variants: $variants) {
+      productVariants { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
 export const ATTACH_FILE = `#graphql
   mutation FireboxAttachFile($files: [FileUpdateInput!]!) {
     fileUpdate(files: $files) {

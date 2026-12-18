@@ -55,7 +55,9 @@ import {
   METAOBJECT_DEFINITION_CREATE,
   METAOBJECT_DEFINITION_UPDATE,
   METAOBJECT_UPSERT,
+  NO_SHIPPING,
   PRODUCT_SET,
+  SHIPPING_DISHES,
   PUBLICATIONS,
   PUBLISH,
   SHOP,
@@ -187,6 +189,7 @@ async function main() {
     images,
   );
   await reorderNewCollections(store, collectionIds, productIds);
+  await turnOffShipping(store);
   await deleteRetiredCollections(store);
   await publishMenu(store, options, collectionIds, newProducts);
   await syncEntries(store, options, images, collectionIds.ids);
@@ -646,6 +649,63 @@ async function deleteRetiredCollections(store: Store) {
       check(`Delete collection ${handle}`, r.collectionDelete.userErrors);
     }
   }
+}
+
+/**
+ * Every order is collected (D.9), so no product is a physical one that ships: with shipping off,
+ * checkout stops asking for a delivery address and a shipping method. Covers every product in the
+ * store, the client's own included, and runs each time, so a dish added in the admin with
+ * "Physical product" ticked is put right on the next run. It also turns off Shopify's own local
+ * pickup for them, which the site doesn't use (its pickup day and slot go on the order instead).
+ */
+async function turnOffShipping(store: Store) {
+  heading('Shipping (every order is a pickup)');
+  if (!store.admin) {
+    say('~', 'Turn off shipping on every dish', '(if any still ships)');
+    return;
+  }
+  let after: string | null = null;
+  let changed = 0;
+  do {
+    const {
+      products,
+    }: {
+      products: {
+        pageInfo: {hasNextPage: boolean; endCursor: string | null};
+        nodes: {
+          id: string;
+          handle: string;
+          variants: {
+            nodes: {id: string; inventoryItem: {requiresShipping: boolean}}[];
+          };
+        }[];
+      };
+    } = await store.admin.query(SHIPPING_DISHES, {after});
+    for (const p of products.nodes) {
+      const ships = p.variants.nodes.filter(
+        (v) => v.inventoryItem.requiresShipping,
+      );
+      if (!ships.length) continue;
+      changed++;
+      say('~', p.handle, 'shipping off (pickup only)');
+      if (!store.write) continue;
+      const r = await store.admin.query<{
+        productVariantsBulkUpdate: {userErrors: []};
+      }>(NO_SHIPPING, {
+        productId: p.id,
+        variants: ships.map((v) => ({
+          id: v.id,
+          inventoryItem: {requiresShipping: false},
+        })),
+      });
+      check(
+        `Turn off shipping for ${p.handle}`,
+        r.productVariantsBulkUpdate.userErrors,
+      );
+    }
+    after = products.pageInfo.hasNextPage ? products.pageInfo.endCursor : null;
+  } while (after);
+  if (!changed) say('=', 'No dish ships', '(checkout asks for no address)');
 }
 
 // ---------- 4. publishing to the storefront ----------

@@ -303,7 +303,7 @@ Everything is smoked to order and collected, so every order has a pickup day and
 - **One pickup per order**, chosen in the cart and saved as cart attributes, which Shopify copies onto the order: `Pickup date` (2026-12-22), `Pickup day` (Tuesday 22 December), `Pickup slot`.
 - **Checked twice on our server:** when it's saved (`/cart`), and again at `/cart/checkout`, the only link to Shopify's checkout. `/cart/<variant>:<quantity>` links now open the cart instead of skipping to checkout.
 - **Known gap:** without Shopify Plus, our own code can't run inside checkout, so someone already there can still pay after closing time. Still to build: flagging those orders for staff.
-- **In the admin, still to do:** local pickup on for the kitchen, shipping rates off (D.4.3).
+- **No dish ships:** the setup script turns off shipping (Shopify's **Physical product**) on every product, on every run, so checkout asks for no delivery address or shipping method. That also turns off Shopify's own local pickup for them, which isn't needed: the pickup day and slot travel on the order. Checkout still asks for contact details, and may ask for a billing address for some payment methods. Selling something that does ship (merch) would need this step changed first.
 - Not built yet: limits per slot.
 
 ## E. Build order
